@@ -23,7 +23,7 @@ export default defineConfig({
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,woff2,webp,png}'], navigateFallbackDenylist: [/^\/api\//] },
+      workbox: { globPatterns: ['**/*.{js,css,html,woff2,svg,png}'], navigateFallbackDenylist: [/^\/api\//] },
     }),
   ],
   server: { port: 5173, proxy: { '/api': 'http://localhost:4000' } },
