@@ -40,7 +40,7 @@ const save = (page: Page) => page.getByRole('button', { name: 'সেভ কর�
 async function addCow(page: Page, tag: string, price: string) {
   await list(page);
   await main(page).getByRole('link', { name: 'গরু যোগ করুন' }).click();
-  await page.getByLabel('ট্যাগ নম্বর').fill(tag);
+  await page.getByLabel('ট্যাগ নম্বর', { exact: true }).fill(tag);
   await page.getByLabel('কেনা দাম (টাকা)').fill(price);
   await save(page);
   await main(page).getByRole('button', { name: 'ওজন লিখুন' }).waitFor();
@@ -49,7 +49,7 @@ async function retag(page: Page, from: string, to: string) {
   await list(page);
   await main(page).getByRole('link', { name: from }).click();
   await main(page).getByRole('link', { name: 'গরুর তথ্য বদলান' }).click();
-  await page.getByLabel('ট্যাগ নম্বর').fill(to);
+  await page.getByLabel('ট্যাগ নম্বর', { exact: true }).fill(to);
   await save(page);
   await main(page).getByRole('button', { name: 'ওজন লিখুন' }).waitFor();
 }
