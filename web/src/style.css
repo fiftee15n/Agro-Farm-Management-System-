@@ -1,0 +1,68 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Hind Siliguri', ui-sans-serif, system-ui, sans-serif;
+  --color-stone-50: #f5f7f3;
+  --color-stone-100: #ecf0ea;
+  --color-stone-200: #dfe5dd;
+  --color-stone-300: #c3cdc3;
+  --color-stone-500: #5c6c64;
+  --color-stone-600: #475750;
+  --color-stone-900: #182621;
+  --color-forest-100: #dce7e1;
+  --color-forest-400: #4f786a;
+  --color-forest-700: #163f36;
+  --color-forest-800: #0f2e28;
+  --color-lime-200: #e3f3be;
+  --color-lime-400: #c5e86c;
+  --color-lime-500: #a9d23f;
+  --color-lime-800: #3b560b;
+  --color-amber-100: #fcf0d2;
+  --color-amber-400: #f3c04b;
+  --color-amber-700: #7a5200;
+  --color-brick-100: #fce9e2;
+  --color-brick-400: #f0845f;
+  --color-brick-700: #a23a18;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+}
+
+@layer base {
+  html { background: var(--color-stone-100); color: var(--color-stone-900); -webkit-font-smoothing: antialiased; }
+  body { min-height: 100dvh; line-height: 1.55; }
+  /* Smooth fade from sky to ground, behind everything */
+  body::before {
+    content: ''; position: absolute; inset: 0 0 auto; height: 760px; z-index: -1;
+    background: linear-gradient(#cfe3e8 0%, #d2e4e8 14%, #dae9e8 32%, #e0ebe8 52%, #e8efea 74%, #ecf0ea 100%);
+  }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-forest-400); outline-offset: 2px; }
+}
+
+@utility btn {
+  @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 text-base font-semibold transition-[background-color,transform] duration-200 active:scale-[.98] disabled:opacity-60;
+}
+
+@layer components {
+  .btn-main { @apply btn bg-forest-700 text-white hover:bg-forest-800; }
+  .btn-lime { @apply btn bg-lime-400 text-stone-900 hover:bg-lime-500; }
+  .btn-plain { @apply btn bg-white text-stone-900 hover:bg-stone-50; }
+  .btn-soft { @apply btn bg-stone-100 text-stone-900 hover:bg-stone-200; }
+  .btn-danger { @apply btn bg-brick-100 text-brick-700 hover:bg-[#f7cdbf]; }
+  .panel { @apply rounded-2xl bg-white p-5 sm:p-6; }
+  .field {
+    @apply min-h-12 w-full rounded-[12px] border border-stone-200 bg-stone-50 px-4 text-base transition-[border-color,box-shadow] duration-150 placeholder:text-stone-500;
+  }
+  .field:focus { outline: none; border-color: var(--color-forest-400); box-shadow: 0 0 0 3px var(--color-forest-100); }
+  .chip { @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium; }
+  .chip::before { content: ''; @apply size-2 rounded-full bg-current; }
+  /* Fades the picture's edges into the sky */
+  .scene {
+    mask-image: linear-gradient(90deg, #0000, #000 9% 91%, #0000), linear-gradient(#000 88%, #0000);
+    mask-composite: intersect;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: 0s !important; animation-duration: 0s !important; }
+}

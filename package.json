@@ -1,0 +1,30 @@
+{
+  "name": "cow-farm",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "server",
+    "web"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "npm run build && npm run serve",
+    "build": "npm run build -w web",
+    "serve": "npm start -w server",
+    "dev": "concurrently -k -n server,web \"npm run dev -w server\" \"npm run dev -w web\"",
+    "test": "npm test -w server",
+    "test:e2e": "npm run build && node e2e/offline.ts",
+    "typecheck": "tsc -p server && tsc -p web",
+    "reset-password": "npm run reset-password -w server --"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "concurrently": "^10.1.0",
+    "playwright-core": "^1.66.1",
+    "three": "^0.188.0",
+    "typescript": "^7.1.2"
+  }
+}
