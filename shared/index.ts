@@ -1,5 +1,6 @@
 // Code used by both the server and the web app.
 import { z } from 'zod';
+import { schemas } from './model.ts';
 
 const BN = '০১২৩৪৫৬৭৮৯';
 
@@ -28,14 +29,8 @@ export const registerSchema = z.object({ farmName: name, ownerName: name, phone,
 export const loginSchema = z.object({ phone, password: z.string().min(1).max(200) });
 export const farmSettingsSchema = z.object({ name, maundKg: z.number().min(1).max(200) });
 
-export const shedSchema = z.object({
-  name,
-  capacity: z.number().int().min(1).max(10000).nullable(),
-  note: z.string().trim().max(500),
-});
-
-/** Every kind of record that can be entered offline. Later phases add to this list. */
-export const entitySchemas = { sheds: shedSchema } as const;
+/** The kinds of record the server already accepts. The rest of model.ts joins when its tables are built. */
+export const entitySchemas = { sheds: schemas.sheds } as const;
 export type Entity = keyof typeof entitySchemas;
 export type EntityData = { [E in Entity]: z.output<(typeof entitySchemas)[E]> };
 export type Rec<E extends Entity = Entity> = { id: string; rev: number; deleted: boolean } & EntityData[E];

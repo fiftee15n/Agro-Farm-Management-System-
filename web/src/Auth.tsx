@@ -3,6 +3,7 @@ import { normalizePhone, type Me } from '../../shared/index.ts';
 import { api, ApiError } from './api.ts';
 import farm from './assets/farm.webp';
 import { t } from './bn.ts';
+import { demoMe } from './demo.ts';
 import { Alert, Field, Icon } from './ui.tsx';
 
 export function Auth({ expired, onLogin }: { expired: boolean; onLogin: (me: Me) => void }) {
@@ -54,6 +55,7 @@ export function Auth({ expired, onLogin }: { expired: boolean; onLogin: (me: Me)
             />
             <button className="btn-main mt-1 w-full" disabled={busy}>{isNew ? t.auth.register : t.auth.login}</button>
           </form>
+          {!isNew && <><p className="mt-4 mb-2 text-center text-stone-500">{t.auth.or}</p><button type="button" className="btn-lime w-full" onClick={() => onLogin(demoMe)}>{t.auth.demo}</button></>}
           <p className="mt-5 text-center text-stone-600">
             {isNew ? t.auth.haveAccount : t.auth.noAccount}{' '}
             <button type="button" className="min-h-11 px-1 font-semibold text-stone-900 underline decoration-lime-500 decoration-2 underline-offset-4" onClick={() => { setMode(isNew ? 'login' : 'register'); setErrors({}); }}>

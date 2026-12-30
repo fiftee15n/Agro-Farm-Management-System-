@@ -150,6 +150,63 @@ export const skins = {
   red: (p) => (p.y < 0.72 && Math.abs(p.z) < 0.12 && p.y > 0.5 ? '#c07a4e' : '#a4532b'),
   pied: (p) => (wave(p, 1.3) > 0.35 ? '#2d2927' : '#f4efe6'),
   grey: (p) => (p.x > 0.35 ? '#b9b2a8' : '#dcd6cb'),
+  black: () => '#3a3431',
+  white: () => '#f1ebe0',
+  brown: () => '#7a5236',
+};
+
+// ---------- small objects for empty pages and section cards ----------
+const lathe = (pts, color, o) => mesh(new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), 64), matte(color, o));
+export const props = {
+  milk() {
+    const g = new THREE.Group();
+    const can = (x, z, s) => {
+      const c = new THREE.Group();
+      c.add(lathe([[0, 0], [0.42, 0], [0.46, 0.05], [0.46, 0.85], [0.42, 1.0], [0.27, 1.18], [0.25, 1.32], [0.32, 1.38], [0.32, 1.44], [0, 1.46]], '#cfdcdc', { roughness: 0.55, side: THREE.DoubleSide }));
+      c.add(mesh(new THREE.TorusGeometry(0.465, 0.025, 12, 64).rotateX(Math.PI / 2), '#a9bdbd', 0, 0.2, 0), mesh(new THREE.TorusGeometry(0.465, 0.025, 12, 64).rotateX(Math.PI / 2), '#a9bdbd', 0, 0.82, 0));
+      c.add(mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.1, 48), '#3f8270', 0, 1.48, 0), mesh(new THREE.TorusGeometry(0.12, 0.03, 12, 32), '#3f8270', 0, 1.56, 0));
+      c.position.set(x, 0, z); c.scale.setScalar(s); g.add(c);
+    };
+    can(-0.35, 0, 1); can(0.62, 0.25, 0.72);
+    return g;
+  },
+  feed() {
+    const g = new THREE.Group();
+    g.add(haystack(-0.35, -0.2, 0.68));
+    for (const [x, z, k, r] of [[0.75, 0.35, 1, 0.3], [0.35, 0.85, 0.85, -0.3]]) {
+      const s = mesh(new THREE.SphereGeometry(0.4, 40, 30).scale(0.85, 1.05, 0.65), '#e6d3ab', x, 0.4 * k, z); s.rotation.y = r; s.scale.setScalar(k);
+      g.add(s, mesh(new THREE.SphereGeometry(0.12 * k, 20, 14), '#d3bb8a', x, 0.85 * k, z));
+    }
+    return g;
+  },
+  health() {
+    const g = new THREE.Group();
+    g.add(box(1.7, 1.05, 0.7, '#f7f3ea', 0, 0, 0, 0.12), box(0.62, 0.1, 0.16, '#3f8270', 0, 1.14, 0, 0.04));
+    for (const x of [-0.26, 0.26]) g.add(box(0.1, 0.16, 0.16, '#3f8270', x, 1.02, 0, 0.03));
+    g.add(box(0.18, 0.56, 0.06, '#de5f36', 0, 0.25, 0.36, 0.025), box(0.56, 0.18, 0.06, '#de5f36', 0, 0.44, 0.36, 0.025));
+    const b = lathe([[0, 0], [0.17, 0], [0.19, 0.03], [0.19, 0.4], [0.09, 0.5], [0.09, 0.58], [0, 0.58]], '#a9d23f'); b.position.set(1.05, 0, 0.5);
+    g.add(b, mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.13, 32), '#163f36', 1.05, 0.63, 0.5));
+    return g;
+  },
+  money() {
+    const g = new THREE.Group();
+    const coins = (x, z, n) => { for (let i = 0; i < n; i++) g.add(mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.09, 64), i % 2 ? '#f3c04b' : '#e7ad2c', x + Math.sin(i * 2.1) * 0.02, 0.05 + i * 0.1, z + Math.cos(i * 1.7) * 0.02)); };
+    coins(-0.75, 0, 5); coins(0, -0.1, 9); coins(0.75, 0.05, 13);
+    const c = mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.09, 64), '#f3c04b', -0.25, 0.32, 0.62); c.rotation.set(1.25, 0, 0.25); g.add(c);
+    return g;
+  },
+  staff() {
+    const g = new THREE.Group();
+    const person = (x, z, s, shirt, skin) => {
+      const p = new THREE.Group();
+      p.add(mesh(new THREE.CapsuleGeometry(0.3, 0.42, 12, 32).scale(1, 1, 0.8), shirt, 0, 0.5, 0), mesh(new THREE.SphereGeometry(0.24, 40, 30), skin, 0, 1.2, 0));
+      p.add(lathe([[0, 1.62], [0.1, 1.56], [0.2, 1.42], [0.44, 1.3], [0.45, 1.28], [0.2, 1.34], [0, 1.4]], '#dcb566', { side: THREE.DoubleSide }));
+      for (const k of [1, -1]) p.add(mesh(new THREE.SphereGeometry(0.022, 14, 10), '#17120f', 0.085 * k, 1.22, 0.23));
+      p.position.set(x, 0, z); p.scale.setScalar(s); p.rotation.y = 0.15; g.add(p);
+    };
+    person(-0.5, 0, 1.02, '#3f8270', '#a9714c'); person(0.5, 0.2, 0.94, '#de7a4a', '#8f5c3c');
+    return g;
+  },
 };
 
 // ---------- farm ----------
@@ -264,6 +321,12 @@ export function render({ kind, width, height, background }) {
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ color: '#2b4a4f', opacity: 0.22 }));
     floor.position.y = -0.46; floor.receiveShadow = true; scene.add(floor);
     cam.position.set(5.2, 8.6, 27); cam.lookAt(0.35, 1.0, 0);
+  } else if (props[kind]) {
+    scene.add(props[kind]());
+    cam.position.set(2.2, 2.6, 6.2); cam.lookAt(0.05, 0.68, 0);
+  } else if (kind.startsWith('cow-')) {
+    const c = cow({ skin: skins[kind.slice(4)] }); c.rotation.y = -0.62; scene.add(c);
+    cam.position.set(1.0, 1.75, 4.1); cam.lookAt(0.62, 1.12, 0.25);
   } else {
     const c = cow({ skin: skins.red }); c.rotation.y = kind === 'icon' ? -0.62 : -0.5; scene.add(c);
     if (kind === 'icon') { cam.position.set(1.15, 1.72, 3.1); cam.lookAt(0.8, 1.36, 0.45); }

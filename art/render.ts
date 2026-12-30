@@ -33,9 +33,14 @@ async function draw(kind: string, width: number, height: number, background: str
   }
   await page.close();
 }
-await Promise.all([
-  draw('farm', 2800, 1600, undefined, [['web/src/assets/farm.webp', 1400, 'image/webp']]),
-  draw('cow', 1200, 960, undefined, [['web/src/assets/cow.webp', 480, 'image/webp']]),
-  draw('icon', 1024, 1024, '#c5e86c', [['web/public/icon-512.png', 512, 'image/png'], ['web/public/icon-192.png', 192, 'image/png'], ['web/public/apple-touch-icon.png', 180, 'image/png']]),
-]);
+const webp = (name: string, w: number): [string, number, string][] => [[`web/src/assets/${name}.webp`, w, 'image/webp']];
+// Two at a time, so the computer is not overloaded.
+const jobs = [
+  () => draw('farm', 2800, 1600, undefined, webp('farm', 1400)),
+  () => draw('cow', 1200, 960, undefined, webp('cow', 480)),
+  () => draw('icon', 1024, 1024, '#c5e86c', [['web/public/icon-512.png', 512, 'image/png'], ['web/public/icon-192.png', 192, 'image/png'], ['web/public/apple-touch-icon.png', 180, 'image/png']]),
+  ...['red', 'pied', 'grey', 'black', 'white', 'brown'].map((c) => () => draw(`cow-${c}`, 800, 800, undefined, webp(`cow-${c}`, 256))),
+  ...['milk', 'feed', 'health', 'money', 'staff'].map((k) => () => draw(k, 960, 800, undefined, webp(k, 360))),
+];
+await Promise.all([0, 1].map(async () => { for (let j; (j = jobs.shift()); ) await j(); }));
 await browser.close();

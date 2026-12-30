@@ -15,7 +15,7 @@
     "serve": "npm start -w server",
     "dev": "concurrently -k -n server,web \"npm run dev -w server\" \"npm run dev -w web\"",
     "test": "npm test -w server",
-    "test:e2e": "npm run build && node e2e/offline.ts",
+    "test:e2e": "npm run build && concurrently \"node e2e/offline.ts\" \"node e2e/pages.ts\" \"node e2e/entries.ts\"",
     "typecheck": "tsc -p server && tsc -p web",
     "reset-password": "npm run reset-password -w server --"
   },

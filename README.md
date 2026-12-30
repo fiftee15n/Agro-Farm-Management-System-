@@ -1,6 +1,6 @@
 # গরুর খামার (Cow Farm Management)
 
-The feature plan and development order are in [PROJECT_PLAN.md](PROJECT_PLAN.md).
+The features are in [PROJECT_PLAN.md](PROJECT_PLAN.md). How it is built, tested and released is in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
 
 ## Run it
 
@@ -11,7 +11,9 @@ npm install
 npm start
 ```
 
-Open http://localhost:4000 and create your farm.
+Open http://localhost:4000 and create your farm, or press the sample farm button to look around without an account.
+
+**For now only sheds are saved on the server.** All other records stay in the browser you use, so do not keep real farm records here yet.
 
 Data is saved in `server/.data`. **Do not delete that folder.** To back it up, stop the app and copy the folder.
 
@@ -22,12 +24,12 @@ Forgot the password? Stop the app, then run `npm run reset-password -- 017123456
 | Command | What it does |
 |---|---|
 | `npm run dev` | Server on 4000 and live-reloading app on 5173 (offline mode works only with `npm start`) |
-| `npm test` | Server tests |
-| `npm run test:e2e` | Builds the app and tests offline entry in Chrome |
+| `npm test` | Server and calculation tests |
+| `npm run test:e2e` | Builds the app, then tests offline entry, every page and a farmer's first days in Chrome |
 | `npm run typecheck` | Checks types |
 | `node art/render.ts` | Draws the 3D pictures and icons again |
 
-- `shared/`: rules used by both sides. Add new offline record types to `entitySchemas`.
+- `shared/`: rules used by both sides. Record types are in `model.ts`, all calculations in `calc.ts`. Add new offline record types to `entitySchemas`.
 - `server/`: Fastify and SQL. Add database changes as a new file in `server/migrations`.
 - `web/`: React app. All screen text is in `web/src/bn.ts`.
 

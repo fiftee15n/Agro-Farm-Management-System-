@@ -1,24 +1,29 @@
 import { useState } from 'react';
-import type { EntityData } from '../../shared/index.ts';
-import { t } from './bn.ts';
-import { useFarm } from './farm.ts';
+import { entitySchemas, type EntityData } from '../../../shared/index.ts';
+import { TABLES, type Book } from '../../../shared/model.ts';
+import { t } from '../bn.ts';
+import { useFarm } from '../farm.ts';
 import { ShedDialog, type Shed } from './Sheds.tsx';
-import type { QueuedOp } from './store.ts';
-import { Icon } from './ui.tsx';
+import type { QueuedOp } from '../store.ts';
+import { Icon } from '../ui.tsx';
 
+/** Until the server accepts every kind of record, never say that all is sent. */
+const onlyHere = (book: Book) => TABLES.some((name) => !(name in entitySchemas) && book[name].length > 0);
 export function useSyncLabel(): { text: string; tone: string } {
-  const { status, ops } = useFarm();
+  const { status, ops, store, book } = useFarm();
+  if (store.demo) return { text: t.demo.chip, tone: 'bg-white text-stone-600' };
   const problems = ops.filter((o) => o.status === 'conflict').length;
   const waiting = new Set(ops.filter((o) => o.status === 'pending').map((o) => o.key)).size;
   if (problems) return { text: t.sync.problems(problems), tone: 'bg-brick-100 text-brick-700' };
   if (status === 'offline') return { text: waiting ? `${t.sync.offline}, ${t.sync.waiting(waiting)}` : t.sync.offline, tone: 'bg-amber-100 text-amber-700' };
   if (status === 'error') return { text: t.sync.error, tone: 'bg-brick-100 text-brick-700' };
   if (waiting) return { text: t.sync.waiting(waiting), tone: 'bg-amber-100 text-amber-700' };
+  if (onlyHere(book)) return { text: t.sync.onlyHere, tone: 'bg-amber-100 text-amber-700' };
   return { text: status === 'syncing' ? t.sync.syncing : t.sync.synced, tone: 'bg-lime-200 text-lime-800' };
 }
 
 export function SyncPage() {
-  const { store, status, ops } = useFarm();
+  const { store, status, ops, book } = useFarm();
   const label = useSyncLabel();
   const problems = ops.filter((o) => o.status === 'conflict');
   const waiting = ops.length > problems.length;
@@ -28,8 +33,8 @@ export function SyncPage() {
       <div className="panel">
         <h1 className="mb-3 text-2xl font-semibold">{t.sync.title}</h1>
         <span className={`chip ${label.tone}`}>{label.text}</span>
-        <p className="mt-3 text-stone-600">{status === 'offline' ? t.sync.offlineHelp : waiting ? t.sync.waitingHelp : problems.length ? '' : t.sync.allGood}</p>
-        <button className="btn-soft mt-5" disabled={status === 'syncing'} onClick={() => void store.sync()}>{t.sync.now}</button>
+        <p className="mt-3 text-stone-600">{store.demo ? t.demo.note : status === 'offline' ? t.sync.offlineHelp : waiting ? t.sync.waitingHelp : problems.length ? '' : onlyHere(book) ? t.local : t.sync.allGood}</p>
+        <button className="btn-soft mt-5" disabled={status === 'syncing' || store.demo} onClick={() => void store.sync()}>{t.sync.now}</button>
       </div>
       {problems.map((op) => <Problem key={op.seq} op={op} />)}
     </div>

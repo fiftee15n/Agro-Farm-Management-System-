@@ -34,8 +34,12 @@ async function sheds(...names: string[]) {
   assert.deepEqual(now.sort(), names.sort());
 }
 const nav = (page: Page, name: string) => page.getByRole('navigation').getByRole('link', { name }).click();
+async function openSheds(page: Page) {
+  await nav(page, 'আরও');
+  await page.locator('main').getByRole('link', { name: 'শেড' }).first().click();
+}
 async function addShed(page: Page, name: string, capacity: string) {
-  await nav(page, 'শেড');
+  await openSheds(page);
   await page.getByRole('button', { name: 'শেড যোগ করুন' }).click();
   await page.getByLabel('শেডের নাম').fill(name);
   await page.getByLabel('কয়টি গরু রাখা যায়').fill(capacity);
@@ -43,7 +47,7 @@ async function addShed(page: Page, name: string, capacity: string) {
   await page.getByRole('dialog').waitFor({ state: 'hidden' });
 }
 async function rename(page: Page, from: string, to: string) {
-  await nav(page, 'শেড');
+  await openSheds(page);
   await page.getByRole('button', { name: from }).click();
   await page.getByLabel('শেডের নাম').fill(to);
   await page.getByRole('button', { name: 'সেভ করুন' }).click();
@@ -82,7 +86,7 @@ try {
   await p1.evaluate(() => navigator.serviceWorker.ready);
   await ctx1.setOffline(true);
   await p1.reload();
-  await nav(p1, 'শেড');
+  await openSheds(p1);
   await p1.getByText('উত্তর শেড').waitFor();
   step('app opens in flight mode with its data');
 
@@ -105,6 +109,8 @@ try {
   await p2.waitForLoadState('networkidle');
   await shot(p2, '4-login-desktop');
   await login(p2);
+  await status(p2, 'সব পাঠানো হয়েছে');
+  await openSheds(p2);
   await p2.getByText('উত্তর শেড').waitFor();
   await p2.waitForLoadState('networkidle');
   await shot(p2, '5-home-desktop');
@@ -133,7 +139,7 @@ try {
   await p1.locator('header').getByText('১টি ঠিক করতে হবে').click();
   await p1.getByRole('button', { name: 'বাদ দিন' }).click();
   await status(p1, 'সব পাঠানো হয়েছে');
-  await nav(p1, 'শেড');
+  await openSheds(p1);
   await p1.getByText('নতুন শেড').first().waitFor();
   assert.equal(await p1.getByText('নতুন শেড').count(), 1);
   step('same name used on two devices: owner chooses');
@@ -157,9 +163,10 @@ try {
   await status(p1, 'সব পাঠানো হয়েছে');
   step('entries are kept when the login expires');
 
-  await nav(p1, 'সেটিংস');
+  await nav(p1, 'আরও');
+  await p1.locator('main').getByRole('link', { name: 'সেটিংস' }).click();
   await p1.getByLabel('১ মণ সমান কত কেজি').fill('৩৭.৩২');
-  await p1.getByRole('button', { name: 'সেভ করুন' }).click();
+  await p1.getByRole('button', { name: 'সেভ করুন' }).first().click();
   await p1.getByText('সেভ হয়েছে').waitFor();
   await shot(p1, '8-settings');
   await p1.getByRole('button', { name: 'লগ আউট' }).click();

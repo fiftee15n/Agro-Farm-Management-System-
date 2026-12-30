@@ -1,6 +1,6 @@
 # Cow Farm Management System: Project Plan
 
-**Status:** Version 3, phase 1 finished, phase 2 next
+**Status:** Version 3, all screens built, backend and database next
 **Date:** 30 December 2026
 **Scope:** Cow farming only. Fattening first, with milking and breeding also included.
 
@@ -335,7 +335,7 @@ This replaces the Next.js choice in version 1, because offline entry is now requ
 
 - Every record carries a farm ID. The server checks it on every request, and automated tests confirm one farm cannot open another farm's data.
 - Records created on the phone get their own unique ID, so sending twice never creates duplicates.
-- Money is stored as exact decimals.
+- Money is stored in whole poisha and weight in whole grams, so there are no rounding errors.
 - Every important change stores who did it and when.
 - All screen text is kept in language files.
 
@@ -361,6 +361,8 @@ This replaces the Next.js choice in version 1, because offline entry is now requ
 ## 9. Development order
 
 Each phase ends with something you can open and test.
+
+> The build order is now in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md): all screens first, then backend and database, then going online. The table below shows the features grouped by phase.
 
 | Phase | Work | Finished when |
 |---|---|---|
