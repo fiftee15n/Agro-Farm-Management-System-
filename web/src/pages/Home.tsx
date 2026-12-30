@@ -1,70 +1,82 @@
 import { useState, type FormEvent } from 'react';
-import { addDays, daysBetween } from '../../../shared/calc.ts';
-import farm from '../assets/farm.webp';
-import { gainText, litre, longDay, num, t, taka } from '../bn.ts';
+import { daysBetween, inPeriod, moneyIn, monthOf, type Period } from '../../../shared/calc.ts';
+import { longDay, num, t, taka, when } from '../bn.ts';
+import { series, Split } from '../charts.tsx';
 import { go, useFarm } from '../farm.ts';
 import { CowLine, matchTag } from '../form.tsx';
-import { Alert, Icon, Page, Panel, Stat } from '../ui.tsx';
-import { ReminderRow } from './Care.tsx';
-import { CashChart } from './Money.tsx';
-import { LinkRow } from './Work.tsx';
+import { Icon, Panel, Stat } from '../ui.tsx';
+
+/** The dashboard and the expense page use the same choice of period, so their totals always match. */
+let chosen = '';
+export function usePeriod() {
+  const { calc, today } = useFarm();
+  const [id, setId] = useState(chosen);
+  const month = monthOf(today);
+  const extra: (Period & { name: string })[] = [
+    { id: 'month', name: t.period.month, from: `${month}-01`, to: `${month}-31`, after: null, until: null },
+    { id: 'all', name: t.period.all, from: null, to: null, after: null, until: null },
+  ];
+  const all = [...calc.periods.map((p) => ({ ...p, name: t.period.name(p.after, p.until) })), ...extra];
+  const period = all.find((p) => p.id === id) ?? all[0];
+  const select = <select className="field w-auto max-w-full shrink-0 rounded-full" aria-label={t.period.label} value={period.id} onChange={(e) => { chosen = e.target.value; setId(chosen); }}>{all.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>;
+  return { period, select };
+}
 
 export function Home() {
-  const { me, calc, today, store } = useFarm();
+  const { me, calc, book, today } = useFarm(), { period, select } = usePeriod();
   const [q, setQ] = useState('');
-  const { active, prefs } = calc, count = (k: string) => active.filter((c) => c.cow.category === k).length, eid = daysBetween(today, prefs.eidDate);
+  const { active, main, quarantine, booked, toWeigh, due } = calc;
   const found = q.trim() ? calc.cows.filter((c) => matchTag(c, q)).slice(0, 5) : [];
-  const slow = active.filter((c) => c.cow.category === 'fattening' && c.dailyGain !== null && c.dailyGain < prefs.targetGain).sort((a, b) => a.dailyGain! - b.dailyGain!), ready = active.filter((c) => c.cow.targetWeight && c.weight && c.weight >= c.cow.targetWeight);
-  const milk = calc.milkDays.find((d) => d.date === today) ?? calc.milkDays.find((d) => d.date === addDays(today, -1)), due = calc.receivable.reduce((s, r) => s + r.due, 0), low = calc.stock.filter((s) => s.low);
+  const m = moneyIn(book, period), sold = calc.cows.filter((c) => c.cow.sale && inPeriod(period, c.cow.sale.date)).length;
+  const tiles = [
+    ['main', t.place.main, main.length, t.home.mainSub], ['quarantine', t.place.quarantine, quarantine.length, t.home.quarantineSub],
+    ['booked', t.booked, booked.length, t.home.bookedSub], ['sold', t.sold, sold, t.home.soldSub],
+  ] as const;
   return (
     <>
-      {!store.demo && <div className="mb-4"><Alert tone="info">{t.local}</Alert></div>}
-      <section className="grid items-center gap-2 lg:grid-cols-[430px_minmax(0,1fr)] lg:gap-4">
+      <section className="grid items-center gap-6 lg:grid-cols-[430px_minmax(0,1fr)] lg:gap-10">
         <div className="relative z-1">
           <p className="text-stone-600">{longDay(today)}</p>
-          <h1 className="text-3xl font-semibold [overflow-wrap:anywhere]">{t.home.greeting(new Date().getHours())}, {me.user.name}</h1>
+          <h1 className="text-3xl font-semibold [overflow-wrap:anywhere]">{t.home.greeting(new Date(Date.now() + 6 * 3_600_000).getUTCHours())}, {me.user.name}</h1>
           {calc.cows.length ? <>
-            <p className="mt-6"><span className="text-7xl leading-[1.15] font-semibold">{num(active.length)}</span><span className="text-xl text-stone-600">{t.home.cows}</span></p>
-            <p className="mb-5 flex flex-wrap gap-2">{(['fattening', 'milking', 'breeding'] as const).filter((k) => count(k)).map((k) => <span key={k} className="chip bg-white text-stone-600">{t.cat[k]} {num(count(k))}</span>)}{eid >= 0 && eid <= 200 && <a href="#/eid" className="chip-good">{t.home.eidLeft(eid)}</a>}</p>
+            <p className="mt-4 mb-3"><span className="text-7xl leading-[1.15] font-semibold">{num(active.length)}</span><span className="text-xl text-stone-600">{t.home.cows}</span></p>
             <form role="search" className="relative" onSubmit={(e: FormEvent) => { e.preventDefault(); if (found[0]) go(`/cows/${found[0].cow.id}`); }}>
               <span className="absolute top-4 left-5 text-stone-500"><Icon name="search" /></span>
               <input className="field h-13 rounded-full border-white bg-white pl-13" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.home.find} aria-label={t.home.find} autoComplete="off" />
               {q.trim() && <div className="absolute inset-x-0 top-15 z-10 rounded-2xl bg-white p-2 ring-1 ring-stone-200">{found.map((c) => <a key={c.cow.id} className="row" href={`#/cows/${c.cow.id}`}><CowLine c={c} /></a>)}{!found.length && <p className="p-3 text-stone-600">{t.cow.emptyFilter}</p>}</div>}
             </form>
-            <div className="mt-4 flex flex-wrap gap-2.5"><a className="btn-main" href="#/cows/new"><Icon name="plus" />{t.cow.add}</a><a className="btn-plain" href="#/check">{t.check.title}</a></div>
-          </> : <><p className="mt-7 text-2xl font-semibold">{t.home.none}</p><p className="mt-1 mb-6 text-lg text-stone-600">{t.home.noneSub}</p><div className="flex flex-wrap gap-2.5"><a className="btn-main" href="#/cows/new"><Icon name="plus" />{t.cow.add}</a><a className="btn-plain" href="#/sheds">{t.shed.add}</a></div></>}
+          </> : <><p className="mt-7 text-2xl font-semibold">{t.home.none}</p><p className="mt-1 mb-2 text-lg text-stone-600">{t.home.noneSub}</p></>}
+          <div className="mt-4 flex flex-wrap gap-2.5"><a className="btn-main" href="#/cows/new"><Icon name="plus" />{t.cow.add}</a><a className="btn-plain" href="#/expenses?new=1">{t.expense.add}</a></div>
         </div>
-        <img src={farm} width={1400} height={800} alt="" className="scene h-auto w-full" />
+        <div className="grid grid-cols-2 gap-4">{tiles.map(([show, label, count, sub]) => (
+          <a key={show} href={`#/cows?show=${show}`} className="panel p-5! transition-colors hover:bg-stone-50">
+            <p className="font-medium">{label}</p><p className="text-4xl leading-tight font-semibold">{num(count)}</p><p className="text-sm text-stone-600">{sub}</p>
+          </a>
+        ))}</div>
       </section>
-      {calc.cows.length > 0 && <>
-        <div className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-          <Panel title={t.home.todo} sub={calc.reminders.length ? t.home.todoCount(calc.reminders.length) : t.home.todoNone} action={calc.reminders.length > 5 && <a className="btn-soft shrink-0" href="#/reminders">{t.seeAll}</a>}><div className="-mx-3">{calc.reminders.slice(0, 5).map((r, i) => <ReminderRow key={i} r={r} />)}</div></Panel>
-          <Panel title={t.home.cash} sub={t.home.cashSub}><CashChart calc={calc} /></Panel>
-        </div>
-        <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <a href="#/work/milk" className="panel p-5! transition-colors hover:bg-stone-50"><Stat label={milk && milk.date !== today ? t.home.milkYesterday : t.home.milkToday} value={milk ? litre(milk.total) : '—'} /></a>
-          <a href="#/money/dues" className="panel p-5! transition-colors hover:bg-stone-50"><Stat label={t.home.dues} value={taka(due)} /></a>
-          <a href="#/stock" className="panel p-5! transition-colors hover:bg-stone-50"><Stat label={`${t.stock.title}: ${t.home.lowStock}`} value={low.length ? low.map((s) => s.item.name).join(', ') : t.none} tone={low.length ? 'bad' : undefined} /></a>
-          <a href="#/health" className="panel p-5! transition-colors hover:bg-stone-50"><Stat label={t.cow.sick} value={t.cow.count(active.filter((c) => c.sick).length)} /></a>
-        </div>
-        {(slow.length > 0 || ready.length > 0) && <div className={`mt-4 grid items-start gap-4 ${slow.length && ready.length ? 'lg:grid-cols-2' : ''}`}>
-          {ready.length > 0 && <Panel title={t.home.ready} sub={t.home.readySub}><div className="-mx-3">{ready.slice(0, 5).map((c) => <a key={c.cow.id} className="row" href={`#/check?cow=${c.cow.id}`}><CowLine c={c} /><span className="shrink-0 text-right text-sm text-stone-600">{t.cow.even}<b className="block text-base font-semibold text-stone-900">{taka(c.breakEven)}</b></span></a>)}</div></Panel>}
-          {slow.length > 0 && <Panel title={t.home.slow} sub={t.home.slowSub(gainText(prefs.targetGain))}><div className="-mx-3">{slow.slice(0, 5).map((c) => <a key={c.cow.id} className="row" href={`#/cows/${c.cow.id}`}><CowLine c={c} /><span className="shrink-0 font-semibold">{gainText(c.dailyGain)}</span></a>)}</div></Panel>}
-        </div>}
-      </>}
-    </>
-  );
-}
 
-export function More() {
-  const { calc, book } = useFarm();
-  return (
-    <Page title={t.more.title}>
-      <div className="grid items-start gap-4 lg:grid-cols-3">
-        <div className="panel p-3!"><h2 className="px-3 pt-2 text-sm font-semibold text-stone-500">{t.more.farm}</h2><LinkRow to="/sheds" icon="shed" title={t.shed.title} sub={t.shed.count(book.sheds.length)} /><LinkRow to="/batches" icon="cow" title={t.batch.title} sub={book.batches.map((b) => b.name).slice(0, 3).join(', ')} /><LinkRow to="/stock" icon="box" title={t.stock.title} sub={calc.stock.some((s) => s.low) ? `${t.stock.low}: ${calc.stock.filter((s) => s.low).map((s) => s.item.name).join(', ')}` : undefined} /></div>
-        <div className="panel p-3!"><h2 className="px-3 pt-2 text-sm font-semibold text-stone-500">{t.more.people}</h2><LinkRow to="/staff" icon="people" title={t.staff.title} /><LinkRow to="/salary" icon="money" title={t.salary.title} />{calc.prefs.partners && <LinkRow to="/partners" icon="people" title={t.partner.title} />}<LinkRow to="/settings" icon="settings" title={t.settings.title} /></div>
-        <div className="panel p-3!"><h2 className="px-3 pt-2 text-sm font-semibold text-stone-500">{t.more.plan}</h2><LinkRow to="/eid" icon="calendar" title={t.eid.title} /><LinkRow to="/check" icon="search" title={t.check.title} /><LinkRow to="/reports" icon="chart" title={t.report.title} /></div>
-      </div>
-    </Page>
+      <section className="panel mt-6">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold">{t.money.title}</h2>{select}</div>
+        <div className="grid gap-5 sm:grid-cols-3">
+          <Stat label={t.money.spent} value={taka(m.spent)} />
+          <Stat label={t.money.sales} value={taka(m.sales)} sub={t.cow.count(m.sold)} />
+          <Stat label={t.money.left} value={taka(m.left)} sub={t.money.leftHelp(active.length)} />
+        </div>
+        <h3 className="mt-7 mb-3 font-semibold">{t.money.where}</h3>
+        {m.spent ? <Split label={t.money.where} format={taka} parts={[
+          { name: `${t.money.cows} (${t.cow.count(m.bought)})`, value: m.cows, color: series[0] }, { name: t.money.feed, value: m.feed, color: series[1] }, { name: t.money.medical, value: m.medical, color: series[2] },
+          { name: t.money.salary, value: m.salary, color: series[3] }, { name: t.money.other, value: m.other, color: 'var(--color-stone-500)' },
+        ]} /> : <p className="text-stone-600">{t.money.nothing}</p>}
+      </section>
+
+      {calc.cows.length > 0 && <div className="mt-4 grid items-start gap-4 lg:grid-cols-3">
+        <Panel title={t.home.weigh}>{toWeigh.length ? <><p className="mb-4 text-3xl font-semibold">{t.cow.count(toWeigh.length)}</p><a className="btn-soft" href="#/weigh"><Icon name="scale" />{t.home.weighNow}</a></> : <p className="text-stone-600">{t.home.weighAll}</p>}</Panel>
+        <Panel title={t.home.dueTitle}>{due.length ? <ul className="divide-y divide-stone-100">{due.map((d) => {
+          const left = daysBetween(today, d.date), tags = d.cows.map((c) => c.cow.tag);
+          return <li key={d.date + d.name} className="flex items-start justify-between gap-3 py-2.5 first:pt-0"><span className="min-w-0"><b className="font-semibold">{d.name}</b><span className="block text-sm text-stone-600">{tags.length > 4 ? t.cow.count(tags.length) : t.medical.tags(tags.join(', '))}</span></span><span className={`shrink-0 ${left < 0 ? 'chip-bad' : left < 2 ? 'chip-warn' : 'chip-calm'}`}>{when(left)}</span></li>;
+        })}</ul> : <p className="text-stone-600">{t.home.dueNone}</p>}</Panel>
+        <Panel title={t.home.bookings}>{booked.length ? <div className="-mx-3">{booked.map((c) => <a key={c.cow.id} className="row" href={`#/cows/${c.cow.id}`}><CowLine c={c} sub={c.cow.booking!.name} />{c.cow.booking!.price > 0 && <b className="shrink-0 font-semibold">{taka(c.cow.booking!.price)}</b>}</a>)}</div> : <p className="text-stone-600">{t.home.bookingsNone}</p>}</Panel>
+      </div>}
+    </>
   );
 }

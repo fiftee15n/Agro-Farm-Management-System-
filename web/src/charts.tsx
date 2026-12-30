@@ -25,13 +25,10 @@ function ticks(lo: number, hi: number) {
   for (let v = Math.floor(lo / step) * step; out.length < 2 || out.at(-1)! < hi; v += step) out.push(v);
   return out;
 }
-export const Legend = ({ items }: { items: [string, string][] }) => <div className="mb-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-stone-600">{items.map(([name, color]) => <span key={name} className="flex items-center gap-2"><span className="size-3 rounded-[3px]" style={{ background: color }} />{name}</span>)}</div>;
-
-function Frame({ label, table, legend, children }: { label: string; table: [string[], string[][]]; legend?: ReactNode; children: ReactNode }) {
+function Frame({ label, table, children }: { label: string; table: [string[], string[][]]; children: ReactNode }) {
   const [asTable, setAsTable] = useState(false);
   return (
     <figure aria-label={label}>
-      {!asTable && legend}
       {asTable && (
         <div className="max-h-72 overflow-auto"><table className="w-full"><thead><tr>{table[0].map((h, i) => <th key={h} className={i ? 'n' : ''}>{h}</th>)}</tr></thead><tbody>{table[1].map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className={j ? 'n' : ''}>{c}</td>)}</tr>)}</tbody></table></div>
       )}
@@ -70,36 +67,6 @@ export function LineChart({ points, format, target, label, name }: { points: Poi
           {points.length > 1 && <text x={x(x1)} y={H - 6} textAnchor="end" className="fill-stone-500 text-[13px]">{end.label}</text>}
         </svg>
         {h && <Tip x={x(h.x)} W={W}><b>{format(h.value)}</b><br />{h.label}</Tip>}
-      </div>
-    </Frame>
-  );
-}
-
-/** Columns with two values each: side by side, or one on top of the other. */
-export function Columns({ rows, names, format, stacked, label, colors = [series[0], series[1]] }: { rows: { label: string; values: [number, number] }[]; names: [string, string]; format: (v: number) => string; stacked?: boolean; label: string; colors?: [string, string] }) {
-  const [hover, setHover] = useState<number | null>(null), [box, W] = useWidth();
-  const marks = ticks(0, Math.max(1, ...rows.map((r) => (stacked ? r.values[0] + r.values[1] : Math.max(...r.values)))));
-  const y = (v: number) => H - B - (v / marks.at(-1)!) * (H - T - B), slot = (W - L - R) / rows.length;
-  const bar = stacked ? Math.min(24, slot * 0.66) : Math.min(24, slot * 0.34);
-  const rect = (bx: number, top: number, bottom: number, color: string, round: boolean) => { const h = bottom - top, r = round ? Math.min(4, h, bar / 2) : 0; return h > 0.3 && <path d={`M${bx},${bottom}V${top + r}Q${bx},${top} ${bx + r},${top}H${bx + bar - r}Q${bx + bar},${top} ${bx + bar},${top + r}V${bottom}Z`} fill={color} />; };
-  const every = Math.ceil(rows.length / Math.max(1, Math.floor((W - L - R) / 52))), h = hover === null ? null : rows[hover];
-  return (
-    <Frame label={label} legend={<Legend items={[[names[0], colors[0]], [names[1], colors[1]]]} />} table={[[t.f.date, ...names], rows.map((r) => [r.label, format(r.values[0]), format(r.values[1])])]}>
-      <div className="relative" ref={box}>
-        <svg viewBox={`0 0 ${W} ${H}`} className="w-full touch-pan-y" onPointerLeave={() => setHover(null)} aria-hidden="true">
-          <Grid marks={marks} y={y} W={W} format={format} />
-          {rows.map((r, i) => {
-            const cx = L + slot * (i + 0.5), [a, b] = r.values, base = H - B;
-            return (
-              <g key={i} onPointerEnter={() => setHover(i)} onPointerDown={() => setHover(i)}>
-                <rect x={L + slot * i} y={T} width={slot} height={base - T} fill={hover === i ? 'var(--color-stone-100)' : 'transparent'} />
-                {stacked ? <>{rect(cx - bar / 2, y(a), base, colors[0], !b)}{rect(cx - bar / 2, y(a + b), y(a) - (a ? 2 : 0), colors[1], true)}</> : <>{rect(cx - bar - 1, y(a), base, colors[0], true)}{rect(cx + 1, y(b), base, colors[1], true)}</>}
-                {i % every === 0 && <text x={cx} y={H - 6} textAnchor="middle" className="fill-stone-500 text-[13px]">{r.label}</text>}
-              </g>
-            );
-          })}
-        </svg>
-        {h && <Tip x={L + slot * (hover! + 0.5)} W={W}><b>{h.label}</b><br />{names[0]}: {format(h.values[0])}<br />{names[1]}: {format(h.values[1])}</Tip>}
       </div>
     </Frame>
   );

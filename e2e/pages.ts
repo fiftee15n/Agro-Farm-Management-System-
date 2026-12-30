@@ -12,8 +12,7 @@ const app = await buildApp(db, { webDir: fileURLToPath(new URL('../web/dist', im
 const url = await app.listen({ port: 0, host: '127.0.0.1' });
 const browser = await chromium.launch({ channel: 'chrome' });
 const problems: string[] = [];
-const fixed = ['/', '/cows', '/cows/new', '/work', '/work/feed', '/work/weigh', '/work/milk', '/work/attendance', '/work/tasks', '/health', '/breeding', '/reminders', '/money', '/money/sell', '/money/sales', '/money/dues', '/money/expenses', '/check', '/more', '/sheds', '/batches', '/stock', '/staff', '/salary', '/partners', '/eid', '/reports', '/settings', '/sync', '/nothing-here',
-  ...['profit', 'cash', 'growth', 'feed', 'health', 'milk', 'breeding', 'sales', 'salary', 'compare'].map((r) => `/reports/${r}`)];
+const fixed = ['/', '/cows', '/cows?show=main', '/cows?show=quarantine', '/cows?show=booked', '/cows?show=sold', '/cows/new', '/weigh', '/expenses', '/expenses?new=1', '/staff', '/settings', '/sync', '/nothing-here'];
 const sizes = { phone: { width: 390, height: 844 }, desktop: { width: 1440, height: 1000 } };
 
 async function visit(size: keyof typeof sizes) {
@@ -40,7 +39,7 @@ async function visit(size: keyof typeof sizes) {
   }
   for (const p of fixed) await look(p);
   // One or two of each kind of detail page.
-  const kinds: [RegExp, number][] = [[/^\/cows\/(?!new)[^/?]+$/, 12], [/^\/batches\/./, 3], [/^\/stock\/./, 3], [/^\/staff\/./, 2], [/^\/partners\/./, 2], [/^\/money\/sales\/./, 3], [/^\/salary\/./, 2]];
+  const kinds: [RegExp, number][] = [[/^\/cows\/(?!new)[^/?]+$/, 20], [/^\/staff\/./, 3]];
   for (const [kind, n] of kinds) {
     const found = [...links].filter((l) => kind.test(l)).slice(0, n);
     for (const p of found) await look(p);
@@ -48,7 +47,6 @@ async function visit(size: keyof typeof sizes) {
   }
   const cow = [...links].find((l) => kinds[0][0].test(l))!;
   await look(`${cow}/edit`);
-  await look(`${cow}/card`);
 }
 try {
   await Promise.all([visit('phone'), visit('desktop')]);

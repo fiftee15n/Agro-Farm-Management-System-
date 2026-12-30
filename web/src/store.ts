@@ -1,6 +1,6 @@
 // Records live on the phone first. Each change is also put in a queue (ops) and sent when possible.
 import Dexie, { type Table } from 'dexie';
-import { entitySchemas, type Entity, type Me, type Op, type OpResult, type PullResponse, type Rec } from '../../shared/index.ts';
+import { type Entity, type Me, type Op, type OpResult, type PullResponse, type Rec } from '../../shared/index.ts';
 import { TABLES, type Book, type Data, type Row, type Table as TableName } from '../../shared/model.ts';
 import { api, ApiError } from './api.ts';
 
@@ -14,9 +14,6 @@ export type QueuedOp = Op & {
 export const DEMO = 'demo';
 export type SyncStatus = 'synced' | 'syncing' | 'offline' | 'error' | 'login';
 
-const entities = Object.keys(entitySchemas) as Entity[];
-/** Record types the server cannot store yet stay on this device only. */
-const onServer = (t: TableName): t is Entity => (entities as string[]).includes(t);
 export const uuid = () => {
   const b = crypto.getRandomValues(new Uint8Array(16));
   b[6] = (b[6] & 0x0f) | 0x40;
@@ -38,9 +35,8 @@ export class FarmStore {
   constructor(farmId: string) {
     this.farmId = farmId;
     // One database per farm, so two accounts on the same phone never mix.
-    this.db = new Dexie(`farm-${farmId}`);
-    this.db.version(1).stores({ sheds: 'id', ops: '++seq, key, status', meta: 'key' });
-    this.db.version(2).stores({ ...Object.fromEntries(TABLES.map((t) => [t, 'id'])), ops: '++seq, key, status', meta: 'key' });
+    this.db = new Dexie(`farm-v2-${farmId}`);
+    this.db.version(1).stores({ ...Object.fromEntries(TABLES.map((t) => [t, 'id'])), ops: '++seq, key, status', meta: 'key' });
     this.demo = farmId === DEMO;
     this.ops = this.db.table('ops');
     this.meta = this.db.table('meta');
@@ -50,11 +46,6 @@ export class FarmStore {
   async book(): Promise<Book> {
     const rows = await Promise.all(TABLES.map((t) => this.db.table(t).toArray()));
     return Object.fromEntries(TABLES.map((t, i) => [t, rows[i].filter((r) => !r.deleted)])) as unknown as Book;
-  }
-  /** Records that exist only on this device because the server has no place for them yet. */
-  async localCount() {
-    const n = await Promise.all(TABLES.filter((t) => !onServer(t)).map((t) => this.db.table(t).count()));
-    return n.reduce((a, b) => a + b, 0);
   }
   subscribe = (fn: () => void) => { this.listeners.add(fn); return () => void this.listeners.delete(fn); };
   getStatus = () => this.status;
@@ -67,7 +58,7 @@ export class FarmStore {
   /** Saves a new record (id = null) or changes one. Works without internet. Returns the record's ID. */
   async save<T extends TableName>(table: T, id: string | null, data: Data[T]) {
     const key = id ?? uuid();
-    if (this.demo || !onServer(table)) await this.db.table(table).put({ ...data, id: key, rev: 0, deleted: false });
+    if (this.demo) await this.db.table(table).put({ ...data, id: key, rev: 0, deleted: false });
     else await this.change(table, key, 'upsert', data);
     return key;
   }
@@ -76,7 +67,7 @@ export class FarmStore {
     await this.save(table, id, data as unknown as Data[T]);
   }
   async remove(table: TableName, id: string) {
-    if (this.demo || !onServer(table)) await this.db.table(table).delete(id);
+    if (this.demo) await this.db.table(table).delete(id);
     else await this.change(table, id, 'delete', null);
   }
 
@@ -143,6 +134,8 @@ export class FarmStore {
       const first = new Map<string, QueuedOp>();
       for (const o of await this.ops.orderBy('seq').toArray()) if (!first.has(o.key)) first.set(o.key, o);
       const batch = [...first.values()].filter((o) => o.status === 'pending').slice(0, 50);
+      // Photos make entries large, so only about 1 MB is sent at a time.
+      for (let size = 0, i = 0; i < batch.length; i++) if ((size += JSON.stringify(batch[i].data).length) > 1_000_000 && i) batch.length = i;
       if (!batch.length) break;
       const ops = batch.map(({ opId, entity, entityId, kind, baseRev, data }) => ({ opId, entity, entityId, kind, baseRev, data }));
       const { results } = await api<{ results: OpResult[] }>('POST', '/sync/push', { ops }, this.farmId);
@@ -151,7 +144,7 @@ export class FarmStore {
     const since = (await this.meta.get('cursor'))?.value ?? 0;
     const { cursor, records } = await api<PullResponse>('GET', `/sync/pull?since=${since}`, undefined, this.farmId);
     await this.rw(async () => {
-      for (const e of entities) {
+      for (const e of TABLES) {
         for (const rec of records[e]) {
           if (await this.ops.where('key').equals(`${e}:${rec.id}`).count()) continue; // Never replace what is not sent yet.
           if (rec.deleted) await this.table(e).delete(rec.id);

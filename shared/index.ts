@@ -1,6 +1,6 @@
 // Code used by both the server and the web app.
 import { z } from 'zod';
-import { schemas } from './model.ts';
+import { schemas, type Row, type Table } from './model.ts';
 
 const BN = '০১২৩৪৫৬৭৮৯';
 
@@ -29,11 +29,10 @@ export const registerSchema = z.object({ farmName: name, ownerName: name, phone,
 export const loginSchema = z.object({ phone, password: z.string().min(1).max(200) });
 export const farmSettingsSchema = z.object({ name, maundKg: z.number().min(1).max(200) });
 
-/** The kinds of record the server already accepts. The rest of model.ts joins when its tables are built. */
-export const entitySchemas = { sheds: schemas.sheds } as const;
-export type Entity = keyof typeof entitySchemas;
-export type EntityData = { [E in Entity]: z.output<(typeof entitySchemas)[E]> };
-export type Rec<E extends Entity = Entity> = { id: string; rev: number; deleted: boolean } & EntityData[E];
+/** Every kind of record is kept on the server. */
+export const entitySchemas = schemas;
+export type Entity = Table;
+export type Rec<E extends Entity = Entity> = Row<E>;
 
 export const opSchema = z.object({
   opId: z.uuid(),

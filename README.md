@@ -13,7 +13,7 @@ npm start
 
 Open http://localhost:4000 and create your farm, or press the sample farm button to look around without an account.
 
-**For now only sheds are saved on the server.** All other records stay in the browser you use, so do not keep real farm records here yet.
+**This is not online yet.** Everything is saved on the computer that runs the server, so make your own backups until step 4 is finished.
 
 Data is saved in `server/.data`. **Do not delete that folder.** To back it up, stop the app and copy the folder.
 
@@ -27,9 +27,9 @@ Forgot the password? Stop the app, then run `npm run reset-password -- 017123456
 | `npm test` | Server and calculation tests |
 | `npm run test:e2e` | Builds the app, then tests offline entry, every page and a farmer's first days in Chrome |
 | `npm run typecheck` | Checks types |
-| `node art/render.ts` | Draws the 3D pictures and icons again |
+| `node art/icons.ts` | Makes the app icon files again from `web/public/icon.svg` |
 
-- `shared/`: rules used by both sides. Record types are in `model.ts`, all calculations in `calc.ts`. Add new offline record types to `entitySchemas`.
+- `shared/`: rules used by both sides. Record types are in `model.ts`, all calculations in `calc.ts`. Add new record types to `schemas`. They are saved and synced without other changes.
 - `server/`: Fastify and SQL. Add database changes as a new file in `server/migrations`.
 - `web/`: React app. All screen text is in `web/src/bn.ts`.
 

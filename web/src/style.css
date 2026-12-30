@@ -83,11 +83,6 @@
   th { @apply px-3 py-2 text-left text-sm font-medium text-stone-500 whitespace-nowrap; }
   td { @apply border-t border-stone-100 px-3 py-2.5 whitespace-nowrap; }
   th.n, td.n { @apply text-right; }
-  /* Fades the picture's edges into the sky */
-  .scene {
-    mask-image: linear-gradient(90deg, #0000, #000 9% 91%, #0000), linear-gradient(#000 88%, #0000);
-    mask-composite: intersect;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

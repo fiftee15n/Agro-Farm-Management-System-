@@ -22,36 +22,36 @@ async function open(ctx: BrowserContext) {
 }
 const shot = async (page: Page, name: string) => { if (shots) await page.screenshot({ path: `${shots}/${name}.png` }); };
 const status = (page: Page, text: string) => page.locator('header').getByText(text).waitFor();
-const inDb = async () => (await db.query<{ name: string; capacity: number }>('SELECT name, capacity FROM sheds WHERE NOT deleted ORDER BY name')).rows;
-/** Waits until the server has exactly these sheds. */
-async function sheds(...names: string[]) {
+const inDb = async () => (await db.query<{ data: { tag: string; price: number } }>("SELECT data FROM records WHERE entity = 'cows' AND NOT deleted")).rows.map((r) => r.data);
+/** Waits until the server has exactly these cows. */
+async function cows(...tags: string[]) {
   let now: string[] = [];
   for (let i = 0; i < 80; i++) {
-    now = (await inDb()).map((s) => s.name);
-    if (names.length === now.length && names.every((n) => now.includes(n))) return;
+    now = (await inDb()).map((c) => c.tag);
+    if (tags.length === now.length && tags.every((x) => now.includes(x))) return;
     await new Promise((r) => setTimeout(r, 100));
   }
-  assert.deepEqual(now.sort(), names.sort());
+  assert.deepEqual(now.sort(), tags.sort());
 }
 const nav = (page: Page, name: string) => page.getByRole('navigation').getByRole('link', { name }).click();
-async function openSheds(page: Page) {
-  await nav(page, 'আরও');
-  await page.locator('main').getByRole('link', { name: 'শেড' }).first().click();
+const list = (page: Page) => nav(page, 'গরু');
+const main = (page: Page) => page.locator('main');
+const save = (page: Page) => page.getByRole('button', { name: 'সেভ করুন' }).click();
+async function addCow(page: Page, tag: string, price: string) {
+  await list(page);
+  await main(page).getByRole('link', { name: 'গরু যোগ করুন' }).click();
+  await page.getByLabel('ট্যাগ নম্বর').fill(tag);
+  await page.getByLabel('কেনা দাম (টাকা)').fill(price);
+  await save(page);
+  await main(page).getByRole('button', { name: 'ওজন লিখুন' }).waitFor();
 }
-async function addShed(page: Page, name: string, capacity: string) {
-  await openSheds(page);
-  await page.getByRole('button', { name: 'শেড যোগ করুন' }).click();
-  await page.getByLabel('শেডের নাম').fill(name);
-  await page.getByLabel('কয়টি গরু রাখা যায়').fill(capacity);
-  await page.getByRole('button', { name: 'সেভ করুন' }).click();
-  await page.getByRole('dialog').waitFor({ state: 'hidden' });
-}
-async function rename(page: Page, from: string, to: string) {
-  await openSheds(page);
-  await page.getByRole('button', { name: from }).click();
-  await page.getByLabel('শেডের নাম').fill(to);
-  await page.getByRole('button', { name: 'সেভ করুন' }).click();
-  await page.getByRole('dialog').waitFor({ state: 'hidden' });
+async function retag(page: Page, from: string, to: string) {
+  await list(page);
+  await main(page).getByRole('link', { name: from }).click();
+  await main(page).getByRole('link', { name: 'গরুর তথ্য বদলান' }).click();
+  await page.getByLabel('ট্যাগ নম্বর').fill(to);
+  await save(page);
+  await main(page).getByRole('button', { name: 'ওজন লিখুন' }).waitFor();
 }
 async function login(page: Page) {
   await page.getByLabel('মোবাইল নম্বর').fill('01712345678');
@@ -77,31 +77,31 @@ try {
   await shot(p1, '2-home-empty');
   step('register with Bangla digits');
 
-  await addShed(p1, 'উত্তর শেড', '২০');
+  await addCow(p1, '১০১', '৮০,০০০');
   await status(p1, 'সব পাঠানো হয়েছে');
-  await sheds('উত্তর শেড');
-  assert.equal((await inDb())[0].capacity, 20);
+  await cows('১০১');
+  assert.equal((await inDb())[0].price, 8_000_000);
   step('online entry is saved');
 
   await p1.evaluate(() => navigator.serviceWorker.ready);
   await ctx1.setOffline(true);
   await p1.reload();
-  await openSheds(p1);
-  await p1.getByText('উত্তর শেড').waitFor();
+  await list(p1);
+  await p1.getByText('১০১').waitFor();
   step('app opens in flight mode with its data');
 
-  await addShed(p1, 'দক্ষিণ শেড', '১৫');
-  await rename(p1, 'দক্ষিণ শেড', 'পূর্ব শেড');
+  await addCow(p1, '১০২', '৮০,০০০');
+  await retag(p1, '১০২', '১০৩');
   await status(p1, '১টি পাঠানো বাকি');
   await shot(p1, '3-offline');
   await p1.reload();
-  await p1.getByText('পূর্ব শেড').waitFor();
+  await p1.getByText('১০৩').waitFor();
   assert.equal((await inDb()).length, 1);
   step('offline entries survive closing the app');
 
   await ctx1.setOffline(false);
   await status(p1, 'সব পাঠানো হয়েছে');
-  await sheds('উত্তর শেড', 'পূর্ব শেড');
+  await cows('১০১', '১০৩');
   step('PHASE 1 GOAL: offline entry reaches the server after reconnecting');
 
   const ctx2 = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
@@ -110,63 +110,63 @@ try {
   await shot(p2, '4-login-desktop');
   await login(p2);
   await status(p2, 'সব পাঠানো হয়েছে');
-  await openSheds(p2);
-  await p2.getByText('উত্তর শেড').waitFor();
+  await list(p2);
+  await p2.getByText('১০১').waitFor();
   await p2.waitForLoadState('networkidle');
   await shot(p2, '5-home-desktop');
   step('second device receives the data');
 
   await ctx1.setOffline(true);
-  await rename(p1, 'উত্তর শেড', 'ফোনের নাম');
-  await rename(p2, 'উত্তর শেড', 'কম্পিউটারের নাম');
-  await sheds('কম্পিউটারের নাম', 'পূর্ব শেড');
+  await retag(p1, '১০১', '২০১');
+  await retag(p2, '১০১', '৩০১');
+  await cows('৩০১', '১০৩');
   await ctx1.setOffline(false);
   await status(p1, '১টি ঠিক করতে হবে');
   await p1.locator('header').getByText('১টি ঠিক করতে হবে').click();
-  await p1.getByText('কম্পিউটারের নাম').waitFor();
+  await p1.getByText('৩০১').waitFor();
   await shot(p1, '6-conflict');
   await p1.getByRole('button', { name: 'এই ফোনেরটা রাখুন' }).click();
   await status(p1, 'সব পাঠানো হয়েছে');
-  await sheds('ফোনের নাম', 'পূর্ব শেড');
-  step('two devices changed the same shed: owner chooses');
+  await cows('২০১', '১০৩');
+  step('two devices changed the same cow: owner chooses');
 
   await ctx1.setOffline(true);
-  await addShed(p1, 'নতুন শেড', '');
-  await addShed(p2, 'নতুন শেড', '');
-  await sheds('ফোনের নাম', 'পূর্ব শেড', 'নতুন শেড');
+  await addCow(p1, '৪০১', '৮০,০০০');
+  await addCow(p2, '৪০১', '৮০,০০০');
+  await cows('২০১', '১০৩', '৪০১');
   await ctx1.setOffline(false);
   await status(p1, '১টি ঠিক করতে হবে');
   await p1.locator('header').getByText('১টি ঠিক করতে হবে').click();
   await p1.getByRole('button', { name: 'বাদ দিন' }).click();
   await status(p1, 'সব পাঠানো হয়েছে');
-  await openSheds(p1);
-  await p1.getByText('নতুন শেড').first().waitFor();
-  assert.equal(await p1.getByText('নতুন শেড').count(), 1);
-  step('same name used on two devices: owner chooses');
+  await list(p1);
+  await main(p1).getByText('৪০১').first().waitFor();
+  assert.equal(await main(p1).getByText('৪০১').count(), 1);
+  step('same tag used on two devices: owner chooses');
 
-  await p1.getByRole('button', { name: 'নতুন শেড' }).click();
+  await main(p1).getByRole('link', { name: '৪০১' }).click();
+  await main(p1).getByRole('link', { name: 'গরুর তথ্য বদলান' }).click();
   await shot(p1, '7-edit');
   await p1.getByRole('button', { name: 'মুছে ফেলুন' }).click();
   await p1.getByRole('button', { name: 'হ্যাঁ, মুছে ফেলুন' }).click();
   await status(p1, 'সব পাঠানো হয়েছে');
-  await sheds('ফোনের নাম', 'পূর্ব শেড');
+  await cows('২০১', '১০৩');
   step('delete');
 
   await ctx1.setOffline(true);
-  await addShed(p1, 'মেয়াদ শেষ', '');
+  await addCow(p1, '৫০১', '৮০,০০০');
   await db.query('DELETE FROM sessions');
   await ctx1.setOffline(false);
   await p1.getByText('আবার লগ ইন করুন').waitFor();
   await login(p1);
   await status(p1, 'সব পাঠানো হয়েছে');
-  await sheds('ফোনের নাম', 'পূর্ব শেড', 'মেয়াদ শেষ');
+  await cows('২০১', '১০৩', '৫০১');
   await status(p1, 'সব পাঠানো হয়েছে');
   step('entries are kept when the login expires');
 
-  await nav(p1, 'আরও');
-  await p1.locator('main').getByRole('link', { name: 'সেটিংস' }).click();
+  await nav(p1, 'সেটিংস');
   await p1.getByLabel('১ মণ সমান কত কেজি').fill('৩৭.৩২');
-  await p1.getByRole('button', { name: 'সেভ করুন' }).first().click();
+  await p1.locator('form').getByRole('button', { name: 'সেভ করুন' }).click();
   await p1.getByText('সেভ হয়েছে').waitFor();
   await shot(p1, '8-settings');
   await p1.getByRole('button', { name: 'লগ আউট' }).click();

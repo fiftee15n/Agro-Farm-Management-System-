@@ -9,7 +9,7 @@ import type { Db } from './db.ts';
 import { syncRoutes } from './sync.ts';
 
 export async function buildApp(db: Db, opts: Partial<AuthOptions> & { webDir?: string; logger?: boolean; trustProxy?: boolean } = {}) {
-  const app = Fastify({ logger: opts.logger ? { level: 'warn' } : false, trustProxy: opts.trustProxy ?? false });
+  const app = Fastify({ logger: opts.logger ? { level: 'warn' } : false, trustProxy: opts.trustProxy ?? false, bodyLimit: 4_000_000 });
   await app.register(cookie);
   await app.register(rateLimit, { global: false });
 
