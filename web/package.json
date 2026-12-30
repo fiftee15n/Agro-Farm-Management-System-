@@ -7,7 +7,7 @@
     "build": "vite build"
   },
   "dependencies": {
-    "@fontsource/hind-siliguri": "^6.0.0",
+    "@fontsource-variable/anek-bangla": "^6.0.0",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
     "react": "^19.3.1",
